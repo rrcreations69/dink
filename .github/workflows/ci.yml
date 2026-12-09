@@ -1,0 +1,70 @@
+# Builds every app on every push. Free on public repos.
+name: CI
+on: [push, pull_request]
+
+jobs:
+  check:
+    name: Lint · typecheck · API · DB · Web
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run check
+      - run: npm run typecheck
+      - run: npm run build # api typecheck + web export
+      - name: Schema and migrations in sync
+        run: npx drizzle-kit generate && test -z "$(git status --porcelain drizzle)"
+        working-directory: packages/db
+      - uses: actions/upload-artifact@v4
+        with: { name: web, path: apps/mobile/dist }
+
+  desktop:
+    name: Desktop (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: dtolnay/rust-toolchain@stable
+      - run: npm ci
+      - run: npm run build:desktop
+      - uses: actions/upload-artifact@v4
+        with: { name: desktop-${{ matrix.os }}, path: apps/desktop/src-tauri/target/release/bundle }
+
+  android:
+    name: Android (debug APK)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: npm ci
+      - run: npx expo prebuild --platform android --no-install
+        working-directory: apps/mobile
+      - run: ./gradlew assembleDebug
+        working-directory: apps/mobile/android
+      - uses: actions/upload-artifact@v4
+        with: { name: android-apk, path: apps/mobile/android/app/build/outputs/apk/debug/*.apk }
+
+  ios:
+    name: iOS (simulator build, no signing)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npx expo prebuild --platform ios
+        working-directory: apps/mobile
+      - run: >
+          xcodebuild -workspace ios/Dink.xcworkspace -scheme Dink -configuration Debug
+          -sdk iphonesimulator -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+        working-directory: apps/mobile

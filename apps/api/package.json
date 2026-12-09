@@ -1,0 +1,20 @@
+{
+  "name": "@dink/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/index.ts",
+    "start": "node src/index.ts",
+    "typecheck": "tsc -p .",
+    "build": "tsc -p ."
+  },
+  "dependencies": {
+    "@dink/shared": "*",
+    "@fastify/cors": "^11.4.3",
+    "fastify": "^5.12.8",
+    "socket.io": "^4.8.4"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0"
+  }
+}

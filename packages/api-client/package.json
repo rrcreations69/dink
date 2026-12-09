@@ -1,0 +1,15 @@
+{
+  "name": "@dink/api-client",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@dink/shared": "*",
+    "socket.io-client": "^4.8.4"
+  }
+}
